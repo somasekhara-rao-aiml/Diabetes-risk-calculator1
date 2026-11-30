@@ -8,18 +8,18 @@ import plotly.express as px
 st.set_page_config(
     page_title="Diabetes Risk Screening Assistant",
     page_icon="🩺",
-    layout="wide"
+    layout="centered"
 )
 
-# Application heading
+# Heading
 st.title("🩺 Diabetes Risk Screening Assistant")
 
 st.write(
-    "Enter your health values to see the model's "
-    "estimated diabetes probability."
+    "Enter your details to calculate the estimated "
+    "diabetes probability."
 )
 
-# Load trained models
+# Load models
 logistic_model = joblib.load("logistic_model.pkl")
 forest_model = joblib.load("random_forest_model.pkl")
 
@@ -56,14 +56,13 @@ with col2:
 
 # Model selection
 model_name = st.selectbox(
-    "Select Machine Learning Model",
+    "Select Model",
     ["Logistic Regression", "Random Forest"]
 )
 
-# Prediction button
+# Prediction
 if st.button("Calculate Diabetes Risk", type="primary"):
 
-    # Prepare input data
     data = pd.DataFrame(
         [[glucose, bmi, age, bp]],
         columns=[
@@ -80,10 +79,7 @@ if st.button("Calculate Diabetes Risk", type="primary"):
     else:
         model = forest_model
 
-    # Prediction
-    prediction = model.predict(data)[0]
-
-    # Get probability for class 1
+    # Calculate probability
     classes = list(model.classes_)
     positive_index = classes.index(1)
 
@@ -91,70 +87,61 @@ if st.button("Calculate Diabetes Risk", type="primary"):
         model.predict_proba(data)[0][positive_index] * 100
     )
 
-    # Prediction results
+    prediction = model.predict(data)[0]
+
+    # Results
     st.divider()
     st.subheader("Prediction Results")
 
-    result_col1, result_col2 = st.columns(2)
-
-    with result_col1:
-        st.metric(
-            "Estimated Diabetes Probability",
-            f"{probability:.2f}%"
-        )
-
-    with result_col2:
-        if prediction == 1:
-            st.error("HIGH RISK")
-        else:
-            st.success("LOW RISK")
-
-    st.caption(
-        "Risk category is based on the selected model's "
-        "predicted class, not a clinically validated threshold."
+    st.metric(
+        "Estimated Diabetes Probability",
+        f"{probability:.2f}%"
     )
 
-    # Donut chart
-    st.divider()
-    st.subheader("1. Diabetes Probability")
+    if prediction == 1:
+        st.error("HIGH RISK")
+    else:
+        st.success("LOW RISK")
+
+    # Small probability donut chart
+    st.subheader("Probability Graph")
 
     donut_data = pd.DataFrame({
-        "Category": [
-            "Estimated probability",
-            "Remaining probability"
-        ],
+        "Category": ["Probability", "Remaining"],
         "Percentage": [
             probability,
             100 - probability
         ]
     })
 
-    fig1 = px.pie(
+    fig = px.pie(
         donut_data,
         names="Category",
         values="Percentage",
-        hole=0.65,
-        title="Estimated Probability Distribution"
+        hole=0.7
     )
 
-    fig1.update_traces(
-        textinfo="percent",
-        textposition="inside"
+    fig.update_traces(
+        textinfo="none",
+        hovertemplate="%{label}: %{value:.2f}%"
     )
 
-    fig1.update_layout(
+    fig.update_layout(
+        height=250,
+        width=300,
         showlegend=True,
-        margin=dict(
-            t=50,
-            b=20,
-            l=10,
-            r=10
-        )
+        margin=dict(t=10, b=10, l=10, r=10)
     )
 
     st.plotly_chart(
-        fig1,
-        use_container_width=True
+        fig,
+        use_container_width=True,
+        config={"displayModeBar": False}
+    )
+
+    st.caption(
+        "This probability is a machine learning model estimate, "
+        "not a confirmed medical diagnosis."
     )
 
 # Disclaimer
