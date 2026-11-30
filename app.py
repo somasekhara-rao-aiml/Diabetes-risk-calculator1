@@ -3,7 +3,6 @@ import streamlit as st
 import pandas as pd
 import joblib
 import plotly.express as px
-import plotly.graph_objects as go
 
 # Page settings
 st.set_page_config(
@@ -14,6 +13,7 @@ st.set_page_config(
 
 # Application heading
 st.title("🩺 Diabetes Risk Screening Assistant")
+
 st.write(
     "Enter your health values to see the model's "
     "estimated diabetes probability."
@@ -30,28 +30,20 @@ col1, col2 = st.columns(2)
 
 with col1:
     glucose = st.number_input(
-        "Glucose",
-        min_value=0.0,
-        value=120.0
+        "Glucose", min_value=0.0, value=120.0
     )
 
     bmi = st.number_input(
-        "BMI",
-        min_value=0.0,
-        value=25.0
+        "BMI", min_value=0.0, value=25.0
     )
 
 with col2:
     age = st.number_input(
-        "Age",
-        min_value=1,
-        value=30
+        "Age", min_value=1, value=30
     )
 
     bp = st.number_input(
-        "Blood Pressure",
-        min_value=0.0,
-        value=70.0
+        "Blood Pressure", min_value=0.0, value=70.0
     )
 
 # Model selection
@@ -84,10 +76,12 @@ if st.button("Calculate Diabetes Risk", type="primary"):
     prediction = model.predict(data)[0]
 
     probability = (
-        model.predict_proba(data)[0][1] * 100
+        model.predict_proba(data)[0][
+            list(model.classes_).index(1)
+        ] * 100
     )
 
-    # Risk result
+    # Results
     st.divider()
     st.subheader("Prediction Results")
 
@@ -158,25 +152,28 @@ if st.button("Calculate Diabetes Risk", type="primary"):
         "one at a time."
     )
 
+    # IMPORTANT: Display names and actual model column names
     input_values = {
-        "Glucose": glucose,
-        "BMI": bmi,
-        "Age": age,
-        "Blood Pressure": bp
+        "Glucose": ("Glucose", glucose),
+        "BMI": ("BMI", bmi),
+        "Age": ("Age", age),
+        "Blood Pressure": ("BloodPressure", bp)
     }
 
     impacts = []
 
-    for feature, value in input_values.items():
+    for feature, (column_name, value) in input_values.items():
 
         changed_data = data.copy()
 
-        # Increase one feature by 10%
-        changed_data.loc[0, feature] = value * 1.10
+        # Increase only the selected feature by 10%
+        changed_data.loc[0, column_name] = value * 1.10
 
-        # Calculate new probability
+        # Predict new probability
         new_probability = (
-            model.predict_proba(changed_data)[0][1] * 100
+            model.predict_proba(changed_data)[0][
+                list(model.classes_).index(1)
+            ] * 100
         )
 
         # Calculate probability difference
@@ -189,7 +186,7 @@ if st.button("Calculate Diabetes Risk", type="primary"):
 
     impact_df = pd.DataFrame(impacts)
 
-    # Create horizontal bar chart
+    # Horizontal bar chart
     fig2 = px.bar(
         impact_df,
         x="Probability Change",
@@ -198,7 +195,8 @@ if st.button("Calculate Diabetes Risk", type="primary"):
         text="Probability Change",
         title="Impact of Individual Inputs",
         labels={
-            "Probability Change": "Change in probability (percentage points)",
+            "Probability Change":
+                "Change in probability (percentage points)",
             "Input": "Input Features"
         }
     )
@@ -237,4 +235,4 @@ st.warning(
     "Educational project only. This application does not "
     "provide a medical diagnosis. Consult a qualified "
     "healthcare professional for medical advice."
-      )
+)
