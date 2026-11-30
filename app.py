@@ -30,28 +30,20 @@ col1, col2 = st.columns(2)
 
 with col1:
     glucose = st.number_input(
-        "Glucose",
-        min_value=0.0,
-        value=120.0
+        "Glucose", min_value=0.0, value=120.0
     )
 
     bmi = st.number_input(
-        "BMI",
-        min_value=0.0,
-        value=25.0
+        "BMI", min_value=0.0, value=25.0
     )
 
 with col2:
     age = st.number_input(
-        "Age",
-        min_value=1,
-        value=30
+        "Age", min_value=1, value=30
     )
 
     bp = st.number_input(
-        "Blood Pressure",
-        min_value=0.0,
-        value=70.0
+        "Blood Pressure", min_value=0.0, value=70.0
     )
 
 # Model selection
@@ -89,7 +81,7 @@ if st.button("Calculate Diabetes Risk", type="primary"):
         ] * 100
     )
 
-    # Prediction results
+    # Results
     st.divider()
     st.subheader("Prediction Results")
 
@@ -148,6 +140,92 @@ if st.button("Calculate Diabetes Risk", type="primary"):
     st.plotly_chart(
         fig1,
         use_container_width=True
+    )
+
+    # BAR CHART - INPUT IMPACT
+    st.divider()
+    st.subheader("2. How Inputs Affect the Result")
+
+    st.write(
+        "This chart shows how the estimated probability "
+        "changes when each input is increased by 10%, "
+        "one at a time."
+    )
+
+    # IMPORTANT: Display names and actual model column names
+    input_values = {
+        "Glucose": ("Glucose", glucose),
+        "BMI": ("BMI", bmi),
+        "Age": ("Age", age),
+        "Blood Pressure": ("BloodPressure", bp)
+    }
+
+    impacts = []
+
+    for feature, (column_name, value) in input_values.items():
+
+        changed_data = data.copy()
+
+        # Increase only the selected feature by 10%
+        changed_data.loc[0, column_name] = value * 1.10
+
+        # Predict new probability
+        new_probability = (
+            model.predict_proba(changed_data)[0][
+                list(model.classes_).index(1)
+            ] * 100
+        )
+
+        # Calculate probability difference
+        difference = new_probability - probability
+
+        impacts.append({
+            "Input": feature,
+            "Probability Change": difference
+        })
+
+    impact_df = pd.DataFrame(impacts)
+
+    # Horizontal bar chart
+    fig2 = px.bar(
+        impact_df,
+        x="Probability Change",
+        y="Input",
+        orientation="h",
+        text="Probability Change",
+        title="Impact of Individual Inputs",
+        labels={
+            "Probability Change":
+                "Change in probability (percentage points)",
+            "Input": "Input Features"
+        }
+    )
+
+    fig2.update_traces(
+        texttemplate="%{x:.2f}",
+        textposition="outside"
+    )
+
+    fig2.add_vline(
+        x=0,
+        line_dash="dash",
+        line_color="gray"
+    )
+
+    fig2.update_layout(
+        xaxis_title="Change in estimated probability",
+        yaxis_title="Input Features"
+    )
+
+    st.plotly_chart(
+        fig2,
+        use_container_width=True
+    )
+
+    st.info(
+        "Positive bars mean the model's estimated probability "
+        "increased. Negative bars mean it decreased. "
+        "This is model sensitivity, not proof of medical causation."
     )
 
 # Disclaimer
